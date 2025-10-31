@@ -22,3 +22,18 @@ dist/
 # Sensitive
 application.properties
 .env
+
+# Prevent accidental key or config uploads
+api.TXT
+.env
+
+# Build & IDE stuff
+target/
+*.class
+*.jar
+*.war
+*.log
+*.iml
+.idea/
+.vscode/
+.DS_Store
