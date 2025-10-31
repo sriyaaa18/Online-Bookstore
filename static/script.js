@@ -1,14 +1,16 @@
-// ----- CONFIG -----
-const API = "http://localhost:8080/api/books"; // backend endpoint
+// ================= CONFIG =================
+const API_BASE = "http://localhost:8080/api";
+const BOOKS_API = `${API_BASE}/books`;
 const PLACEHOLDER = "https://via.placeholder.com/150x220?text=No+Cover";
 
-// state
+// ================= STATE =================
 let books = [];
 let filtered = [];
 let currentDetail = null;
 let cart = JSON.parse(localStorage.getItem("cart") || "[]");
+let user = JSON.parse(localStorage.getItem("user") || "null");
 
-// ui refs
+// ================= UI REFS =================
 const bookGrid = document.getElementById("bookGrid");
 const searchInput = document.getElementById("searchInput");
 const categoryFilter = document.getElementById("categoryFilter");
@@ -16,9 +18,8 @@ const sortSelect = document.getElementById("sortSelect");
 const cartCount = document.getElementById("cartCount");
 const addBookForm = document.getElementById("addBookForm");
 
-// modal refs
+// Modal
 const detailModal = document.getElementById("detailModal");
-const closeModal = document.getElementById("closeModal");
 const modalCover = document.getElementById("modalCover");
 const modalTitle = document.getElementById("modalTitle");
 const modalAuthor = document.getElementById("modalAuthor");
@@ -27,20 +28,29 @@ const modalCategory = document.getElementById("modalCategory");
 const modalDescription = document.getElementById("modalDescription");
 const modalAddCart = document.getElementById("modalAddCart");
 const modalDelete = document.getElementById("modalDelete");
+const modalRecs = document.getElementById("modalRecs");
+const modalSentiment = document.getElementById("modalSentiment");
 
-// ----- init -----
+// Chat widget
+const chatBtn = document.getElementById("chatSend");
+const chatInput = document.getElementById("chatMsg");
+const chatBody = document.getElementById("chatBody");
+const themeToggle = document.getElementById("themeToggle");
+
+// ================= INIT =================
 window.addEventListener("load", () => {
   loadBooks();
   bindUi();
   updateCartUI();
 });
 
-function bindUi(){
-  searchInput.addEventListener("input", applyFilters);
-  categoryFilter.addEventListener("change", applyFilters);
-  sortSelect.addEventListener("change", applyFilters);
+// ================= UI BINDING =================
+function bindUi() {
+  searchInput?.addEventListener("input", applyFilters);
+  categoryFilter?.addEventListener("change", applyFilters);
+  sortSelect?.addEventListener("change", applyFilters);
 
-  addBookForm.addEventListener("submit", async (e) => {
+  addBookForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.target;
     const data = {
@@ -52,9 +62,9 @@ function bindUi(){
       description: form.description.value.trim() || null
     };
     try {
-      const res = await fetch(API, {
+      const res = await fetch(BOOKS_API, {
         method: "POST",
-        headers: {"Content-Type":"application/json"},
+        headers: {"Content-Type": "application/json"},
         body: JSON.stringify(data)
       });
       if (!res.ok) throw new Error("Failed to add book");
@@ -65,57 +75,59 @@ function bindUi(){
     }
   });
 
-  // modal close
-  document.getElementById("closeModal").addEventListener("click", hideModal);
-  detailModal.addEventListener("click", (ev) => {
+  document.getElementById("closeModal")?.addEventListener("click", hideModal);
+  detailModal?.addEventListener("click", (ev) => {
     if (ev.target === detailModal) hideModal();
   });
 
-  modalAddCart.addEventListener("click", () => {
+  modalAddCart?.addEventListener("click", () => {
     if (!currentDetail) return;
     addToCart(currentDetail.id);
     hideModal();
   });
 
-  modalDelete.addEventListener("click", async () => {
+  modalDelete?.addEventListener("click", async () => {
     if (!currentDetail) return;
     if (!confirm("Delete this book?")) return;
     await deleteBook(currentDetail.id);
     hideModal();
   });
+
+  chatBtn?.addEventListener("click", sendChat);
+  chatInput?.addEventListener("keydown", (e) => e.key === "Enter" && sendChat());
+
+  themeToggle?.addEventListener("click", toggleTheme);
 }
 
-// ----- data actions -----
-async function loadBooks(){
+// ================= LOAD BOOKS =================
+async function loadBooks() {
   try {
-    const res = await fetch(API);
-    if (!res.ok) throw new Error("Failed to fetch books. Is the backend running?");
+    const res = await fetch(BOOKS_API);
+    if (!res.ok) throw new Error("Failed to fetch books. Is backend running?");
     books = await res.json();
-    // ensure imageUrl field exists
-    books = books.map(b => ({...b, imageUrl: b.imageUrl || null, category: b.category || ""}));
+    books = books.map(b => ({...b, imageUrl: b.imageUrl || PLACEHOLDER, category: b.category || ""}));
     populateCategoryFilter();
     applyFilters();
   } catch (err) {
-    console.error(err);
     alert("Could not load books: " + err.message);
   }
 }
 
-function populateCategoryFilter(){
+function populateCategoryFilter() {
   const categories = Array.from(new Set(books.map(b => (b.category || "").trim()).filter(Boolean))).sort();
-  // clear
   categoryFilter.innerHTML = `<option value="">All categories</option>`;
   categories.forEach(c => {
     const opt = document.createElement("option");
-    opt.value = c; opt.textContent = c;
+    opt.value = c;
+    opt.textContent = c;
     categoryFilter.appendChild(opt);
   });
 }
 
-function applyFilters(){
-  const q = searchInput.value.trim().toLowerCase();
-  const cat = categoryFilter.value;
-  const sort = sortSelect.value;
+function applyFilters() {
+  const q = searchInput?.value.trim().toLowerCase();
+  const cat = categoryFilter?.value;
+  const sort = sortSelect?.value;
 
   filtered = books.filter(b => {
     const matchQ = !q || (b.title && b.title.toLowerCase().includes(q)) || (b.author && b.author.toLowerCase().includes(q));
@@ -130,7 +142,7 @@ function applyFilters(){
   renderBooks();
 }
 
-function renderBooks(){
+function renderBooks() {
   bookGrid.innerHTML = "";
   if (!filtered.length) {
     bookGrid.innerHTML = "<p style='grid-column:1/-1;color:#666'>No books found.</p>";
@@ -139,9 +151,8 @@ function renderBooks(){
   filtered.forEach(b => {
     const div = document.createElement("div");
     div.className = "book";
-    const imgSrc = b.imageUrl || PLACEHOLDER;
     div.innerHTML = `
-      <img class="book-cover" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(b.title)}" />
+      <img class="book-cover" src="${escapeHtml(b.imageUrl)}" alt="${escapeHtml(b.title)}" />
       <h3>${escapeHtml(b.title)}</h3>
       <p class="muted">${escapeHtml(b.author || "")}</p>
       <p><strong>₹${(b.price || 0).toFixed(0)}</strong></p>
@@ -161,8 +172,8 @@ function renderBooks(){
   });
 }
 
-// show modal
-function showDetails(book){
+// ================= MODAL & DETAILS =================
+async function showDetails(book) {
   currentDetail = book;
   modalCover.src = book.imageUrl || PLACEHOLDER;
   modalTitle.textContent = book.title || "";
@@ -170,17 +181,43 @@ function showDetails(book){
   modalPrice.textContent = "Price: ₹" + ((book.price||0).toFixed(0));
   modalCategory.textContent = book.category ? ("Category: " + book.category) : "";
   modalDescription.textContent = book.description || "";
+  modalRecs.innerHTML = "<em>Loading recommendations...</em>";
+  modalSentiment.innerHTML = "<em>Analyzing reviews...</em>";
   detailModal.classList.remove("hidden");
+
+  // AI recommendations
+  try {
+    const recRes = await fetch(`${API_BASE}/recommend/book/${book.id}`);
+    const recs = await recRes.json();
+    if (recs.length) {
+      modalRecs.innerHTML = recs.map(r => `
+        <div class="rec-card" onclick="showDetails(${r.id})">
+          <img src="${r.imageUrl || PLACEHOLDER}" alt="${r.title}" />
+          <p>${r.title}</p>
+        </div>
+      `).join("");
+    } else modalRecs.innerHTML = "<p>No similar books.</p>";
+  } catch {
+    modalRecs.innerHTML = "<p>Error loading recommendations.</p>";
+  }
+
+  // Sentiment analysis
+  try {
+    const sRes = await fetch(`${API_BASE}/reviews/summarize/${book.id}`);
+    const sData = await sRes.json();
+    modalSentiment.innerHTML = `<p><b>Summary:</b> ${sData.raw || sData.summary || "No data"}</p>`;
+  } catch {
+    modalSentiment.innerHTML = "<p>Error analyzing sentiment.</p>";
+  }
 }
 
-// hide modal
-function hideModal(){
+function hideModal() {
   detailModal.classList.add("hidden");
   currentDetail = null;
 }
 
-// add to cart (local demo)
-function addToCart(bookId){
+// ================= CART =================
+function addToCart(bookId) {
   const b = books.find(x=>x.id==bookId);
   if (!b) return;
   cart.push(bookId);
@@ -188,30 +225,22 @@ function addToCart(bookId){
   updateCartUI();
   alert(`Added "${b.title}" to cart.`);
 }
-function updateCartUI(){
+
+function updateCartUI() {
   cart = JSON.parse(localStorage.getItem("cart") || "[]");
-  cartCount.textContent = cart.length;
+  if (cartCount) cartCount.textContent = cart.length;
 }
 
-// delete
-async function deleteBook(bookId){
-  try {
-    const res = await fetch(`${API}/${bookId}`, { method: "DELETE" });
-    if (!res.ok) throw new Error("Delete failed");
-    // reload
-    await loadBooks();
-  } catch (err) {
-    alert("Delete failed: " + err.message);
-  }
-}
+// ================= PAYMENT (Razorpay) =================
+async function checkout() {
+  const total = cart.length * 500; // Example: ₹500 per book
+  const res = await fetch(`${API_BASE}/pay/create`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ amount: total, userId: 1 })
+  });
+  const data = await res.json();
 
-// simple escape for innerHTML inserted values
-function escapeHtml(s){
-  if (s === null || s === undefined) return "";
-  return String(s)
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#039;");
-}
+  const options = {
+    key: data.key,
+    amount: da

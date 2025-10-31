@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Therapy</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <!-- ============= HEADER / NAVIGATION ============= -->
+  <header class="navbar">
+    <div class="nav-left">
+      <h1 class="brand">📚 Book Therapy</h1>
+    </div>
+
+    <div class="nav-center">
+      <input type="text" id="searchInput" placeholder="Search by title or author..." />
+      <button id="searchBtn" class="btn small">🔍</button>
+    </div>
+
+    <div class="nav-right">
+      <button id="themeToggle" class="btn small">🌙</button>
+      <a href="#" class="nav-link">Home</a>
+      <a href="#" class="nav-link">Reviews</a>
+      <a href="#" class="nav-link">Settings</a>
+      <a href="cart.html" class="nav-link">🛒 Cart (<span id="cartCount">0</span>)</a>
+      <a href="login.html" class="nav-link">Login</a>
+      <a href="signup.html" class="nav-link">Signup</a>
+    </div>
+  </header>
+
+  <!-- ============= FILTERS ============= -->
+  <section class="filters">
+    <label>
+      Category:
+      <select id="categoryFilter"></select>
+    </label>
+
+    <label>
+      Sort:
+      <select id="sortSelect">
+        <option value="">Default</option>
+        <option value="title-asc">Title A-Z</option>
+        <option value="price-asc">Price: Low → High</option>
+        <option value="price-desc">Price: High → Low</option>
+      </select>
+    </label>
+  </section>
+
+  <!-- ============= MAIN GRID ============= -->
+  <main>
+    <div id="bookGrid" class="book-grid"></div>
+  </main>
+
+  <!-- ============= ADD BOOK FORM (Optional admin) ============= -->
+  <section class="admin-panel">
+    <h3>Add Book</h3>
+    <form id="addBookForm">
+      <input type="text" name="title" placeholder="Title" required>
+      <input type="text" name="author" placeholder="Author">
+      <input type="text" name="category" placeholder="Category">
+      <input type="number" name="price" placeholder="Price">
+      <input type="text" name="imageUrl" placeholder="Image URL">
+      <textarea name="description" placeholder="Description"></textarea>
+      <button class="btn" type="submit">Add Book</button>
+    </form>
+  </section>
+
+  <!-- ============= BOOK DETAIL MODAL ============= -->
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-content">
+      <span id="closeModal" class="close">&times;</span>
+      <img id="modalCover" alt="Cover" class="modal-cover" />
+      <h2 id="modalTitle"></h2>
+      <p id="modalAuthor"></p>
+      <p id="modalPrice"></p>
+      <p id="modalCategory"></p>
+      <p id="modalDescription"></p>
+
+      <div id="modalSentiment" class="sentiment-box"></div>
+
+      <h4>Recommended Books:</h4>
+      <div id="modalRecs" class="recs-grid"></div>
+
+      <div class="modal-actions">
+        <button id="modalAddCart" class="btn primary">Add to Cart</button>
+        <button id="modalDelete" class="btn danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============= AI CHATBOT WIDGET ============= -->
+  <div id="chatWidget">
+    <div id="chatHeader">💬 BookBuddy</div>
+    <div id="chatBody" class="chat-body"></div>
+    <div id="chatInput" class="chat-input">
+      <input id="chatMsg" placeholder="Ask BookBuddy anything..." />
+      <button id="chatSend" class="btn small">Send</button>
+    </div>
+  </div>
+
+  <!-- ============= FOOTER ============= -->
+  <footer class="footer">
+    <p>© 2025 Book Therapy. Built with ❤️ using Java Spring Boot + AI.</p>
+  </footer>
+
+  <!-- JS -->
+  <script src="script.js"></script>
+</body>
+</html>
